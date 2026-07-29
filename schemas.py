@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from datetime import datetime
 
 class ChatRequest(BaseModel):
     question:str
@@ -14,4 +15,4 @@ class MessageResponse(BaseModel):
     session_id:str
     role:str
     content:str
-    created_at:str
+    created_at:datetime

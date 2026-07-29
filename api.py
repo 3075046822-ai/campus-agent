@@ -1,10 +1,7 @@
 from fastapi import FastAPI
 
-from database import (
-    get_messages,
-    init_database,
-    save_message,
-)
+from database import init_database
+from message_service import get_messages, save_message
 
 from knowledge_service import answer_question, get_all_topics
 from schemas import ChatRequest, ChatResponse,MessageResponse
