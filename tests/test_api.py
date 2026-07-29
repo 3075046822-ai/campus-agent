@@ -1,3 +1,4 @@
+from uuid import uuid4
 from fastapi.testclient import TestClient
 from api import app
 
@@ -54,3 +55,30 @@ def test_chat_without_question():
     )
 
     assert response.status_code ==422
+
+
+def test_chat_saves_history():
+    session_id = f"test-{uuid4()}"
+
+    chat_response = client.post(
+        "/chat",
+        json={
+            "question":"宿舍几点关门？",
+            "session_id":session_id,
+        },
+    )
+
+    assert chat_response.status_code ==200
+
+    history_response = client.get(
+        f"/history/{session_id}"
+    )
+    messages = history_response.json()
+
+    assert history_response.status_code ==200
+    assert len(messages) == 2
+    assert messages[0]["role"]=="user"
+    assert messages[0]["content"]=="宿舍几点关门？"
+    assert messages[1]["role"] =="assistant"
+    assert messages[1]["content"]=="宿舍晚上十点关门。"
+

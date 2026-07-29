@@ -1,7 +1,13 @@
 from fastapi import FastAPI
 
+from database import (
+    get_messages,
+    init_database,
+    save_message,
+)
+
 from knowledge_service import answer_question, get_all_topics
-from schemas import ChatRequest, ChatResponse
+from schemas import ChatRequest, ChatResponse,MessageResponse
 
 
 app = FastAPI(
@@ -10,12 +16,13 @@ app = FastAPI(
     version="0.1.0",
 )
 
+init_database()
 
 @app.get("/")
 def home():
     return {
         "message": "校园智能助手后端运行成功",
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
 
 
@@ -28,5 +35,26 @@ def get_topics():
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
-    result = answer_question(request.question)
+    question = request.question.strip()
+    result = answer_question(question)
+
+    if question:
+        save_message(
+            session_id=request.session_id,
+            role = "user",
+            content = question,
+        )
+
+        save_message(
+            session_id=request.session_id,
+            role="assistant",
+            content=result["answer"],
+        )
     return result
+
+@app.get(
+    "/history/{session_id}",
+    response_model=list[MessageResponse],
+)
+def get_history(session_id:str):
+    return get_messages(session_id)
