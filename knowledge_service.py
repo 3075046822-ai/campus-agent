@@ -23,10 +23,10 @@ def answer_question(question):
         if keyword in question:
             return{
                 "answer":answer,
-                "matched_keyword":"keyword",
+                "matched_keyword":keyword,
             }
 
     return{
-        "answer":"暂时没有找到相关信息",
+        "answer":"暂时没有找到相关信息。",
         "matched_keyword":None,
     }

@@ -1,0 +1,56 @@
+from fastapi.testclient import TestClient
+from api import app
+
+
+
+
+client = TestClient(app)
+
+
+def test_home():
+    response = client.get("/")
+
+    assert response.status_code ==200
+    assert response.json()["message"]=="校园智能助手后端运行成功"
+
+
+
+def test_get_topics():
+    response = client.get("/topics")
+    data = response.json()
+
+    assert response.status_code==200
+    assert "topics" in data
+    assert "图书馆" in data["topics"]
+    assert "宿舍" in data["topics"]
+
+
+def test_chat_with_known_question():
+    response = client.post(
+        "/chat",
+        json={"question":"宿舍几点关门？"},
+    )
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["matched_keyword"]=="宿舍"
+    assert data["answer"] == "宿舍晚上十点关门。"
+
+def test_chat_with_unknown_question():
+    response = client.post(
+        "/chat",
+        json = {"question":"今天天气怎么样？"},
+    )
+    data = response.json()
+
+    assert response.status_code ==200
+    assert data["matched_keyword"] is None
+    assert data["answer"] =="暂时没有找到相关信息。"
+
+def test_chat_without_question():
+    response = client.post(
+        "/chat",
+        json={"name":"宿舍几点关门？"},
+    )
+
+    assert response.status_code ==422
