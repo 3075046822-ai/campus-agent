@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from settings import settings
 
 from database import init_database
 from message_service import get_messages, save_message
@@ -8,9 +9,9 @@ from schemas import ChatRequest, ChatResponse,MessageResponse
 
 
 app = FastAPI(
-    title="校园智能助手 API",
+    title=settings.app_name,
     description="校园知识库 Agent 的后端服务",
-    version="0.1.0",
+    version=settings.app_version,
 )
 
 init_database()
@@ -19,7 +20,7 @@ init_database()
 def home():
     return {
         "message": "校园智能助手后端运行成功",
-        "version": "0.2.0",
+        "version": settings.app_version,
     }
 
 

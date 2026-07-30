@@ -3,19 +3,25 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase,sessionmaker
 
+from settings import settings
 
-DATABASE_PATH = Path(__file__).with_name("campus_agent.db")
-DATABASE_URL=f"sqlite:///{DATABASE_PATH.as_posix()}"
+
 
 
 class Base(DeclarativeBase):
     pass
 
+connect_args={}
+
+if settings.database_url.startswith("sqlite"):
+    connect_args={
+        "check_same_thread":False,
+    }
 
 
 engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread":False},
+    settings.database_url,
+    connect_args=connect_args,
 )
 
 SessionLocal = sessionmaker(

@@ -1,7 +1,7 @@
 from uuid import uuid4
 from fastapi.testclient import TestClient
 from api import app
-
+from settings import settings
 
 
 
@@ -10,9 +10,11 @@ client = TestClient(app)
 
 def test_home():
     response = client.get("/")
+    data = response.json()
 
     assert response.status_code ==200
     assert response.json()["message"]=="校园智能助手后端运行成功"
+    assert data["version"] == settings.app_version
 
 
 
