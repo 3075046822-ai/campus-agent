@@ -5,6 +5,11 @@ class Settings(BaseSettings):
     app_version:str = "0.3.0"
     database_url:str="sqlite:///./campus_agent.db"
 
+    llm_mode:str = "mock"
+    llm_model:str="mock-campus-model"
+    llm_base_key:str=""
+    llm_base_url:str=""
+
 
     model_config=SettingsConfigDict(
         env_file=".env",
