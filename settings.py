@@ -7,7 +7,7 @@ class Settings(BaseSettings):
 
     llm_mode:str = "mock"
     llm_model:str="mock-campus-model"
-    llm_base_key:str=""
+    llm_api_key:str=""
     llm_base_url:str=""
 
 
