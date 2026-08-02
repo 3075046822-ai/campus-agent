@@ -1,11 +1,30 @@
 from uuid import uuid4
 from fastapi.testclient import TestClient
-from api import app
+import api
 from settings import settings
+import pytest
 
 
 
-client = TestClient(app)
+
+client = TestClient(api.app)
+
+@pytest.fixture(autouse=True)
+def mock_llm_for_api_tests(monkeypatch):
+    def fake_generate_answer(
+            question:str,
+            context:str |None = None,
+    )-> str:
+        if context:
+            return context
+
+        return "暂时没有找到相关信息。"
+
+    monkeypatch.setattr(
+        api,
+        "generate_answer",
+        fake_generate_answer,
+    )
 
 
 def test_home():

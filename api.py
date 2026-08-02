@@ -7,6 +7,7 @@ from message_service import get_messages, save_message
 from knowledge_service import answer_question, get_all_topics
 from schemas import ChatRequest, ChatResponse,MessageResponse
 
+from llm_service import generate_answer
 
 app = FastAPI(
     title=settings.app_name,
@@ -34,22 +35,48 @@ def get_topics():
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
     question = request.question.strip()
-    result = answer_question(question)
 
-    if question:
-        save_message(
-            session_id=request.session_id,
-            role = "user",
+
+    if not question:
+        return{
+            "answer":"请回答问题。",
+            "matched_keyword" : None,
+        }
+
+    knowledge_result = answer_question(question)
+
+    matched_keyword = knowledge_result["matched_keyword"]
+
+    context = None
+
+    if  matched_keyword:
+        context = knowledge_result["answer"]
+
+    model_answer = generate_answer(
+            question = question,
+            context = context,
+        )
+
+    save_message(
+            session_id = request.session_id,
+            role="user",
             content = question,
         )
 
-        save_message(
-            session_id=request.session_id,
+    save_message(
+            session_id = request.session_id,
             role="assistant",
-            content=result["answer"],
+            content= model_answer,
         )
-    return result
 
+    return{
+            "answer": model_answer,
+            "matched_keyword": matched_keyword,
+        }
+
+
+
+   
 @app.get(
     "/history/{session_id}",
     response_model=list[MessageResponse],
