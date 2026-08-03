@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
 from settings import settings
 
 from database import init_database
@@ -7,7 +7,7 @@ from message_service import get_messages, save_message
 from knowledge_service import answer_question, get_all_topics
 from schemas import ChatRequest, ChatResponse,MessageResponse
 
-from llm_service import generate_answer
+from llm_service import generate_answer,LLMServiceError
 
 app = FastAPI(
     title=settings.app_name,
@@ -52,10 +52,17 @@ def chat(request: ChatRequest):
     if  matched_keyword:
         context = knowledge_result["answer"]
 
-    model_answer = generate_answer(
+    try:
+        model_answer = generate_answer(
             question = question,
             context = context,
         )
+    except LLMServiceError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        )from exc
+
 
     save_message(
             session_id = request.session_id,

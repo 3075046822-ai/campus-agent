@@ -2,6 +2,22 @@ from openai import OpenAI
 
 from settings import settings
 
+import logging 
+from openai import(
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    AuthenticationError,
+    OpenAI,
+    RateLimitError,
+)
+
+from settings import settings
+
+logger = logging.getLogger(__name__)
+class LLMServiceError(Exception):
+    """模型服务调用失败。"""
+
 
 def generate_answer(
     question: str,
@@ -71,24 +87,70 @@ def generate_real_answer(
             f"用户问题：\n{question}"
     )
 
-    response = client.chat.completions.create(
-        model=settings.llm_model,
-        messages=[
-            {
-                "role": "system",
-                "content": system_prompt,
-            },
-            {
-                "role": "user",
-                "content": user_content,
-            },
-        ],
-        temperature=0.2,
-    )
+    try:
+        logger.info(
+            "正在调用模型,model=%s",
+            settings.llm_model,
+            )
+        response = client.chat.completions.create(
+            model=settings.llm_model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": system_prompt,
+                },
+                {
+                    "role": "user",
+                    "content": user_content,
+                },
+            ],
+            temperature=0.2,
+        )
+    except AuthenticationError as exc:
+        logger.exception("模型服务认证失败")
+
+        raise LLMServiceError(
+            "模型服务认证失败,请检查API Key。"
+        ) from exc
+
+    except RateLimitError as exc:
+        logger.exception("模型服务请求过于频繁或额度不足")
+        raise LLMServiceError(
+            "模型服务请求过于频繁或额度不足,请稍后重试。"
+        )from exc
+
+    except APITimeoutError as exc:
+        logger.exception("模型服务请求超时")
+
+        raise LLMServiceError(
+            "模型服务响应超时,请稍后重试。"
+        ) from exc
+
+    except APIConnectionError as exc:
+        logger.exception("无法连接模型服务")
+
+        raise LLMServiceError(
+            "暂时无法连接模型服务,请检查网络。"
+        )from exc
+
+    except APIStatusError as exc:
+        logger.exception(
+            "模型服务返回异常状态码:%s",
+            exc.status_code,
+        )
+
+        raise LLMServiceError(
+            "模型服务暂时不可用,请稍后重试。"
+        )from exc
 
     answer = response.choices[0].message.content
 
     if not answer:
-        raise RuntimeError("模型返回了空答案")
+        raise LLMServiceError("模型返回了空答案")
 
     return answer
+
+    
+
+    
+    

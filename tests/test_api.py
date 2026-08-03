@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 import api
 from settings import settings
 import pytest
+from llm_service import LLMServiceError
 
 
 
@@ -103,3 +104,29 @@ def test_chat_saves_history():
     assert messages[1]["role"] =="assistant"
     assert messages[1]["content"]=="宿舍晚上十点关门。"
 
+
+def test_chat_when_llm_fails(monkeypatch):
+    def failing_generate_answer(
+            question: str,
+            context: str | None = None,
+    )->str:
+         raise LLMServiceError(
+            "模型服务暂时不可用。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "generate_answer",
+        failing_generate_answer,
+    )
+    response = client.post(
+        "/chat",
+        json={
+            "question":"图书馆几点关门？",
+            "session_id":"llm-error-test",
+        },
+    )
+    assert response.status_code ==503
+    assert response.json()== {
+        "detail":"模型服务暂时不可用。"
+    }
