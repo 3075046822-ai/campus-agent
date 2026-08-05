@@ -17,8 +17,11 @@ def mock_llm_for_api_tests(monkeypatch):
             context:str |None = None,
     )-> str:
         if context:
-            return context
+            if "宿舍晚上十点关门。" in context:
+                return "宿舍晚上十点关门。"
 
+            return context
+        
         return "暂时没有找到相关信息。"
 
     monkeypatch.setattr(
@@ -58,6 +61,7 @@ def test_chat_with_known_question():
     assert response.status_code == 200
     assert data["matched_keyword"]=="宿舍"
     assert data["answer"] == "宿舍晚上十点关门。"
+    assert data["sources"] == ["campus_service_guide.txt"]
 
 def test_chat_with_unknown_question():
     response = client.post(
@@ -69,6 +73,7 @@ def test_chat_with_unknown_question():
     assert response.status_code ==200
     assert data["matched_keyword"] is None
     assert data["answer"] =="暂时没有找到相关信息。"
+    assert data["sources"] == []
 
 def test_chat_without_question():
     response = client.post(

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 from datetime import datetime
 
 class ChatRequest(BaseModel):
@@ -8,6 +8,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer:str
     matched_keyword:str|None
+    sources:list[str] = Field(default_factory=list)
 
 
 class MessageResponse(BaseModel):

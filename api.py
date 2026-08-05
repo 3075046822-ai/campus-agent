@@ -8,6 +8,7 @@ from knowledge_service import answer_question, get_all_topics
 from schemas import ChatRequest, ChatResponse,MessageResponse
 
 from llm_service import generate_answer,LLMServiceError
+from retriever import retrieve_chunks
 
 app = FastAPI(
     title=settings.app_name,
@@ -41,13 +42,32 @@ def chat(request: ChatRequest):
         return{
             "answer":"请回答问题。",
             "matched_keyword" : None,
+            "sources":[],
         }
 
     knowledge_result = answer_question(question)
 
     matched_keyword = knowledge_result["matched_keyword"]
 
+    retrieved_chunks = retrieve_chunks(question)
+
+    sources = []
+
+    for chunk in retrieved_chunks:
+        source = chunk["source"]
+
+        if source not in sources:
+            sources.append(source)
+
     context = None
+
+    if retrieved_chunks:
+        context = "\n\n".join(
+            chunk["content"]
+            for chunk in retrieved_chunks
+        )
+    elif matched_keyword:
+        context = knowledge_result["answer"]
 
     if  matched_keyword:
         context = knowledge_result["answer"]
@@ -79,6 +99,7 @@ def chat(request: ChatRequest):
     return{
             "answer": model_answer,
             "matched_keyword": matched_keyword,
+            "sources":sources,
         }
 
 
