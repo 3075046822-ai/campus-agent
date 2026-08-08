@@ -7,6 +7,9 @@ class Settings(BaseSettings):
 
     llm_mode:str = "mock"
     llm_model:str="mock-campus-model"
+    embedding_model:str="text-embedding-v3"
+    chroma_path: str = "data/chroma"
+    chroma_collection_name:str = "campus_knowledge"
     llm_api_key:str=""
     llm_base_url:str=""
 

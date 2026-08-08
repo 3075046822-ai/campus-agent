@@ -8,7 +8,7 @@ from knowledge_service import answer_question, get_all_topics
 from schemas import ChatRequest, ChatResponse,MessageResponse
 
 from llm_service import generate_answer,LLMServiceError
-from retriever import retrieve_chunks
+from semantic_retriever import retrieve_semantic_chunks
 
 app = FastAPI(
     title=settings.app_name,
@@ -49,7 +49,10 @@ def chat(request: ChatRequest):
 
     matched_keyword = knowledge_result["matched_keyword"]
 
-    retrieved_chunks = retrieve_chunks(question)
+    retrieved_chunks= retrieve_semantic_chunks(
+        question=question,
+        top_k=2,
+    )
 
     sources = []
 

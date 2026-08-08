@@ -24,10 +24,30 @@ def mock_llm_for_api_tests(monkeypatch):
         
         return "暂时没有找到相关信息。"
 
+    def fake_retrieve_semantic_chunks(
+            question:str,
+            top_k:int = 3,
+    )->list[dict[str,str | float]]:
+        if "宿舍" in question:
+            return [
+                {
+                    "chunk_id": "campus_service_guide.txt#1",
+                    "content": "宿舍晚上十点关门。",
+                    "source": "campus_service_guide.txt",
+                    "distance": 0.1,
+                }
+            ]
+        return []
     monkeypatch.setattr(
         api,
         "generate_answer",
         fake_generate_answer,
+    )
+
+    monkeypatch.setattr(
+        api,
+        "retrieve_semantic_chunks",
+        fake_retrieve_semantic_chunks,
     )
 
 
