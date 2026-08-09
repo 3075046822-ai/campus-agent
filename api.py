@@ -1,14 +1,23 @@
-from fastapi import FastAPI,HTTPException
+from fastapi import (
+    File,
+    FastAPI,
+    HTTPException,
+    UploadFile,
+    )
 from settings import settings
 
 from database import init_database
 from message_service import get_messages, save_message
 
 from knowledge_service import answer_question, get_all_topics
-from schemas import ChatRequest, ChatResponse,MessageResponse
+from schemas import ChatRequest, ChatResponse,MessageResponse,DocumentUploadResponse
 
 from llm_service import generate_answer,LLMServiceError
 from semantic_retriever import retrieve_semantic_chunks
+from document_storage import(
+    DocumentStorageError,
+    save_uploaded_document,
+)
 
 app = FastAPI(
     title=settings.app_name,
@@ -31,6 +40,37 @@ def get_topics():
     return {
         "topics": get_all_topics(),
     }
+
+
+@app.post(
+        "/documents",
+        response_model = DocumentUploadResponse,
+        status_code=201,
+)
+async def upload_document(
+    file:UploadFile = File(...),
+)-> DocumentUploadResponse:
+    try:
+        content = await file.read()
+        saved_filename = save_uploaded_document(
+            filename=file.filename,
+            content=content,
+        )
+    except DocumentStorageError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        )from exc
+    finally:
+        await file.close()
+
+    return DocumentUploadResponse(
+        filename=saved_filename,
+        message="文件上传成功，请重新建库后再查询。",
+        reindex_required=True,
+    )
+
+
 
 
 @app.post("/chat", response_model=ChatResponse)

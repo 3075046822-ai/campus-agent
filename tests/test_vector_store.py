@@ -62,3 +62,57 @@ def test_query_chunks_formats_chroma_result(monkeypatch):
             "distance": 0.12,
         }
     ]
+
+def test_clear_collection_deletes_existing_chunks(
+        monkeypatch,
+):
+    captured = {}
+
+    class FakeCollection:
+        def get(self):
+            return{
+                "ids":[
+                    "demo.txt#0",
+                    "demo.txt#1",
+                ]
+            }
+        def delete(self,*,ids):
+            captured["ids"]=ids
+
+    monkeypatch.setattr(
+        vector_store,
+        "get_collection",
+        lambda: FakeCollection(),
+    )
+
+    deleted_count = vector_store.clear_collection()
+
+    assert captured["ids"] == [
+        "demo.txt#0",
+        "demo.txt#1",
+    ]
+    assert deleted_count == 2
+
+
+def test_clear_collection_returns_zero_when_empty(
+        monkeypatch,
+):
+    class FakeCollection:
+        def get(self):
+            return{
+                "ids":[]
+            }
+        def delete(self,*,ids):
+            raise AssertionError(
+                "空集合不应该调用 delete。"
+            )
+
+    monkeypatch.setattr(
+        vector_store,
+        "get_collection",
+        lambda:FakeCollection(),
+    )
+
+    deleted_count = vector_store.clear_collection()
+
+    assert deleted_count == 0

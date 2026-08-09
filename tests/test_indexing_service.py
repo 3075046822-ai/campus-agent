@@ -47,3 +47,38 @@ def test_index_knowledge_base(monkeypatch):
         [8.0,0.0],
         [9.0,0.0],
     ]
+
+
+def test_rebuild_knowledge_base_clears_then_indexes(
+        monkeypatch,
+):
+    call_order = []
+
+    def fake_clear_collection()-> int:
+        call_order.append("clear")
+        return 3
+
+    def fake_index_knowledge_base() -> int:
+        call_order.append("index")
+        return 4
+
+    monkeypatch.setattr(
+        indexing_service,
+        "clear_collection",
+        fake_clear_collection,
+    )
+    monkeypatch.setattr(
+        indexing_service,
+        "index_knowledge_base",
+        fake_index_knowledge_base,
+    )
+    result = indexing_service.rebuild_knowledge_base()
+    
+    assert call_order == [
+        "clear",
+        "index",
+    ]
+    assert result == {
+        "deleted_count": 3,
+        "indexed_count": 4,
+    }

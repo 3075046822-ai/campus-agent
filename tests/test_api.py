@@ -155,3 +155,86 @@ def test_chat_when_llm_fails(monkeypatch):
     assert response.json()== {
         "detail":"模型服务暂时不可用。"
     }
+
+
+def test_upload_document(
+        monkeypatch,
+):
+    captured = {}
+
+    def fake_save_uploaded_document(
+            filename: str | None,
+            content: bytes,
+    )->str:
+        captured["filename"]= filename
+        captured["content"]= content
+
+        return "guide.txt"
+
+    monkeypatch.setattr(
+        api,
+        "save_uploaded_document",
+        fake_save_uploaded_document,
+    )
+    response = client.post(
+        "/documents",
+        files={
+            "file":(
+                "guide.txt",
+                "图书馆每天开放。".encode("utf-8"),
+                "text/plain",
+            )
+        },
+    )
+
+    data = response.json()
+
+    assert response.status_code == 201
+    assert data =={
+        "filename":"guide.txt",
+        "message": "文件上传成功，请重新建库后再查询。",
+        "reindex_required": True,
+    }
+    assert captured["filename"]=="guide.txt"
+    assert captured["content"] == (
+        "图书馆每天开放。".encode("utf-8")
+    )
+
+
+def test_upload_document_return_400_when_save_fails(
+        monkeypatch,
+):
+    def fake_save_uploaded_document(
+            filename:str | None,
+            content: bytes,
+    )->str:
+        raise api.DocumentStorageError(
+            "仅支持 TXT、DOCX、PDF 文件。"
+        )
+
+
+    monkeypatch.setattr(
+        api,
+        "save_uploaded_document",
+        fake_save_uploaded_document,
+    )
+
+    response = client.post(
+        "/documents",
+        files={
+            "file":(
+                "score.xlsx",
+                b"demo",
+                "application/vnd.ms-excel",
+            )
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "仅支持 TXT、DOCX、PDF 文件。"
+    )
+
+def test_upload_document_requires_file():
+    response = client.post("/documents")
+
+    assert response.status_code == 422

@@ -15,6 +15,22 @@ def get_collection():
     )
 
 
+
+def clear_collection()->int:
+    collection = get_collection()
+    existing_records = collection.get()
+    existing_ids = existing_records["ids"]
+
+    if not existing_ids:
+        return 0
+
+    collection.delete(
+        ids=existing_ids,
+    )
+    return len(existing_ids)
+
+
+
 def upsert_chunks(
         chunks:list[dict[str,str]],
         embeddings:list[list[float]],

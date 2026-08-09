@@ -17,3 +17,11 @@ class MessageResponse(BaseModel):
     role:str
     content:str
     created_at:datetime
+
+
+class DocumentUploadResponse(BaseModel):
+    filename:str
+    message:str
+    reindex_required:bool
+
+    
