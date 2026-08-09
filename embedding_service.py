@@ -24,6 +24,9 @@ def generate_embedding(text:str)->list[float]:
     if not settings.llm_api_key:
         raise EmbeddingServiceError("未配置 LLM_API_KEY。")
 
+    if not settings.llm_base_url:
+        raise EmbeddingServiceError("未配置 LLM_BASE_URL。")
+
     client = OpenAI(
         api_key=settings.llm_api_key,
         base_url = settings.llm_base_url,
