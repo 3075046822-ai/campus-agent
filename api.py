@@ -82,6 +82,7 @@ def chat(request: ChatRequest):
             "answer": "请回答问题。",
             "matched_keyword": None,
             "sources": [],
+            "references":[],
         }
 
     knowledge_result = answer_question(question)
@@ -99,6 +100,15 @@ def chat(request: ChatRequest):
 
         if source not in sources:
             sources.append(source)
+
+    references = [
+        {
+            "source":str(chunk["source"]),
+            "chunk_id":str(chunk["chunk_id"]),
+            "distance":float(chunk["distance"]),
+        }
+        for chunk in retrieved_chunks
+    ]
 
     if retrieved_chunks:
         context = "\n\n".join(
@@ -140,6 +150,7 @@ def chat(request: ChatRequest):
         "answer": model_answer,
         "matched_keyword": matched_keyword,
         "sources": sources,
+        "references":references,
     }
 
 

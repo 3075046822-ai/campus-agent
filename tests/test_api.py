@@ -279,3 +279,41 @@ def test_chat_does_not_call_llm_without_context(
     )
     assert data["matched_keyword"] is None
     assert data["sources"] == []
+
+
+
+def test_chat_returns_retrieval_references(
+        monkeypatch,
+):
+    monkeypatch.setattr(
+        api,
+        "retrieve_semantic_chunks",
+        lambda question, top_k: [
+            {
+                "chunk_id": "test.txt#0",
+                "content": "体育馆每天晚上九点关闭。",
+                "source": "test.txt",
+                "distance": 0.3632,
+            }
+        ],
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question":"体育馆最晚什么时候关门？"
+        },
+    )
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["sources"] == [
+        "test.txt"
+    ]
+    assert data["references"] == [
+        {
+            "source": "test.txt",
+            "chunk_id": "test.txt#0",
+            "distance": 0.3632,
+        }
+    ]
