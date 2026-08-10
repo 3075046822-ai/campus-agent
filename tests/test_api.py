@@ -238,3 +238,44 @@ def test_upload_document_requires_file():
     response = client.post("/documents")
 
     assert response.status_code == 422
+
+
+
+def test_chat_does_not_call_llm_without_context(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        api,
+        "retrieve_semantic_chunks",
+        lambda question, top_k: [],
+    )
+
+    def should_not_call_llm(
+        question: str,
+        context: str | None = None,
+    ) -> str:
+        raise AssertionError(
+            "没有资料时不应该调用大模型。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "generate_answer",
+        should_not_call_llm,
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question": "校园游泳池什么时候开放？"
+        },
+    )
+
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["answer"] == (
+        "暂时没有找到相关信息。"
+    )
+    assert data["matched_keyword"] is None
+    assert data["sources"] == []

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     embedding_model:str="text-embedding-v3"
     chroma_path: str = "data/chroma"
     chroma_collection_name:str = "campus_knowledge"
+    max_retrieval_distance: float = 0.6
     llm_api_key:str=""
     llm_base_url:str=""
 

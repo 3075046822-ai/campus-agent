@@ -77,19 +77,17 @@ async def upload_document(
 def chat(request: ChatRequest):
     question = request.question.strip()
 
-
     if not question:
-        return{
-            "answer":"请回答问题。",
-            "matched_keyword" : None,
-            "sources":[],
+        return {
+            "answer": "请回答问题。",
+            "matched_keyword": None,
+            "sources": [],
         }
 
     knowledge_result = answer_question(question)
-
     matched_keyword = knowledge_result["matched_keyword"]
 
-    retrieved_chunks= retrieve_semantic_chunks(
+    retrieved_chunks = retrieve_semantic_chunks(
         question=question,
         top_k=2,
     )
@@ -102,8 +100,6 @@ def chat(request: ChatRequest):
         if source not in sources:
             sources.append(source)
 
-    context = None
-
     if retrieved_chunks:
         context = "\n\n".join(
             chunk["content"]
@@ -111,40 +107,40 @@ def chat(request: ChatRequest):
         )
     elif matched_keyword:
         context = knowledge_result["answer"]
+    else:
+        context = None
 
-    if  matched_keyword:
-        context = knowledge_result["answer"]
-
-    try:
-        model_answer = generate_answer(
-            question = question,
-            context = context,
-        )
-    except LLMServiceError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=str(exc),
-        )from exc
-
-
-    save_message(
-            session_id = request.session_id,
-            role="user",
-            content = question,
-        )
+    if context is None:
+        model_answer = knowledge_result["answer"]
+    else:
+        try:
+            model_answer = generate_answer(
+                question=question,
+                context=context,
+            )
+        except LLMServiceError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=str(exc),
+            ) from exc
 
     save_message(
-            session_id = request.session_id,
-            role="assistant",
-            content= model_answer,
-        )
+        session_id=request.session_id,
+        role="user",
+        content=question,
+    )
 
-    return{
-            "answer": model_answer,
-            "matched_keyword": matched_keyword,
-            "sources":sources,
-        }
+    save_message(
+        session_id=request.session_id,
+        role="assistant",
+        content=model_answer,
+    )
 
+    return {
+        "answer": model_answer,
+        "matched_keyword": matched_keyword,
+        "sources": sources,
+    }
 
 
    
