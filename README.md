@@ -1,25 +1,40 @@
-# 校园智能知识库 Agent
+# 校园知识库智能助手
 
-面向校园场景的智能问答项目，目标是实现文档检索、引用溯源、大模型问答和 Agent 工具调用。
+一个基于 FastAPI、PostgreSQL、千问大模型与 RAG 的校园问答系统。
 
-## 当前功能
+用户可以在网页中提问校园相关问题、查看聊天历史、上传 TXT / DOCX / PDF 资料；系统会从校园资料中检索相关内容，并结合大模型生成回答与参考来源。
 
-- 使用 FastAPI 提供后端接口
-- 使用 Pydantic 校验请求和响应
-- 从 JSON 文件读取校园知识
-- 支持关键词问答
-- 支持查看可询问主题
+## 功能
 
-## 项目结构
+- 校园常见问题问答
+- 聊天历史持久化保存
+- 基于 RAG 的语义检索问答
+- 返回回答引用的资料来源
+- 网页上传 TXT、DOCX、PDF 文档
+- 文档上传后可重新建库并参与后续问答
+- 大模型服务异常处理
+- pytest 自动化测试
 
-- `api.py`：HTTP 接口
-- `schemas.py`：请求和响应数据模型
-- `knowledge_service.py`：知识查询业务逻辑
-- `knowledge.json`：校园知识数据
+## 技术栈
 
-## 启动方法
+- 后端：FastAPI、Pydantic
+- 数据库：PostgreSQL、SQLAlchemy
+- 大模型：千问 OpenAI Compatible API
+- 向量模型：text-embedding-v3
+- 向量数据库：Chroma
+- 文档解析：python-docx、pypdf
+- 测试：pytest
+- 前端：HTML、CSS、JavaScript
 
-安装依赖：
+## 项目运行流程
 
-```powershell
-python -m pip install -r requirements.txt
+```text
+用户提问
+  ↓
+语义检索 Chroma 向量库
+  ↓
+找到相关校园资料
+  ↓
+将“问题 + 资料”发送给大模型
+  ↓
+返回回答、资料来源和聊天历史
