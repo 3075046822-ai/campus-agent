@@ -317,3 +317,9 @@ def test_chat_returns_retrieval_references(
             "distance": 0.3632,
         }
     ]
+
+
+def test_ui_page():
+    response = client.get("/ui/")
+    assert response.status_code == 200
+    assert "校园知识库助手" in response.text

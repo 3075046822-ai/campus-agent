@@ -4,6 +4,10 @@ from fastapi import (
     HTTPException,
     UploadFile,
     )
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+
 from settings import settings
 
 from database import init_database
@@ -23,6 +27,18 @@ app = FastAPI(
     title=settings.app_name,
     description="校园知识库 Agent 的后端服务",
     version=settings.app_version,
+)
+
+BASE_DIR = Path(__file__).parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+app.mount(
+    "/ui",
+    StaticFiles(
+        directory=FRONTEND_DIR,
+        html=True,
+    ),
+    name = "ui",
 )
 
 init_database()

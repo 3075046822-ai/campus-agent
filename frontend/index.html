@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+    <title>校园知识库助手</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="app-header">
+            <p class="eyebrow">Campus RAG Assistant</p>
+            <h1>校园知识库助手</h1>
+            <p class="subtitle">
+                查询校园服务资料，并查看回答来源。
+            </p>
+        </header>
+
+        <section
+            id="chatMessages"
+            class="chat-messages"
+            aria-live="polite"
+        >
+            <article class="message assistant-message">
+                <p class="message-role">助手</p>
+                <p class="message-content">
+                    你好！你可以问我图书馆、食堂、宿舍等校园问题。
+                </p>
+            </article>
+        </section>
+
+        <form id="chatForm" class="chat-form">
+            <label for="questionInput">
+                输入你的问题
+            </label>
+
+            <textarea
+                id="questionInput"
+                name="question"
+                rows="3"
+                placeholder="例如：宿舍几点关门？"
+                required
+            ></textarea>
+
+            <button id="sendButton" type="submit">
+                发送问题
+            </button>
+        </form>
+                <section class="upload-panel">
+    <h2>上传校园资料</h2>
+
+    <p>
+        支持 TXT、DOCX、PDF。上传后需要重新建库。
+    </p>
+
+    <form id="uploadForm" class="upload-form">
+        <input
+            id="documentInput"
+            type="file"
+            accept=".txt,.docx,.pdf"
+            required
+        >
+
+        <button id="uploadButton" type="submit">
+            上传文件
+        </button>
+    </form>
+
+    <p id="uploadStatus" class="upload-status"></p>
+</section>
+    </main>
+
+    <script src="./app.js"></script>
+</body>
+</html>
