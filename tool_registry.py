@@ -73,7 +73,7 @@ def execute_tool(
         dict,
     ):
         raise ToolExecutionError(
-            "工具参数必须时JSON对象。"
+            "工具参数必须是JSON对象。"
         )
     try:
         return executor(
