@@ -21,8 +21,10 @@ def mock_llm_for_api_tests(monkeypatch):
                 return "宿舍晚上十点关门。"
 
             return context
-        
+
         return "暂时没有找到相关信息。"
+
+
 
     def fake_retrieve_semantic_chunks(
             question:str,
@@ -48,6 +50,23 @@ def mock_llm_for_api_tests(monkeypatch):
         api,
         "retrieve_semantic_chunks",
         fake_retrieve_semantic_chunks,
+    )
+
+
+    def unexpected_tool_agent(
+        *,
+        question: str,
+        session_id: str,
+    ) -> str:
+        raise AssertionError(
+            "普通校园问题不应该"
+            "调用历史 Tool Agent。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "run_real_tool_agent",
+        unexpected_tool_agent,
     )
 
 
@@ -323,3 +342,264 @@ def test_ui_page():
     response = client.get("/ui/")
     assert response.status_code == 200
     assert "校园知识库助手" in response.text
+
+
+def test_chat_routes_history_to_tool_agent(
+    monkeypatch,
+):
+    events = []
+
+    monkeypatch.setattr(
+        settings,
+        "llm_mode",
+        "real",
+    )
+
+    def fake_tool_agent(
+        *,
+        question: str,
+        session_id: str,
+    ) -> str:
+        events.append(
+            (
+                "tool_agent",
+                question,
+                session_id,
+            )
+        )
+
+        return (
+            "你最近询问了宿舍关门时间。"
+        )
+
+    def fake_save_message(
+        *,
+        session_id: str,
+        role: str,
+        content: str,
+    ):
+        events.append(
+            (
+                "save",
+                session_id,
+                role,
+                content,
+            )
+        )
+
+        return len(events)
+
+    def fail_if_rag_called(
+        *args,
+        **kwargs,
+    ):
+        raise AssertionError(
+            "历史问题不应该调用RAG。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "run_real_tool_agent",
+        fake_tool_agent,
+    )
+    monkeypatch.setattr(
+        api,
+        "save_message",
+        fake_save_message,
+    )
+    monkeypatch.setattr(
+        api,
+        "answer_question",
+        fail_if_rag_called,
+    )
+    monkeypatch.setattr(
+        api,
+        "retrieve_semantic_chunks",
+        fail_if_rag_called,
+    )
+    monkeypatch.setattr(
+        api,
+        "generate_answer",
+        fail_if_rag_called,
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question": (
+                "请概括我最近两条聊天记录。"
+            ),
+            "session_id": "session-history",
+        },
+    )
+
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data == {
+        "answer": (
+            "你最近询问了宿舍关门时间。"
+        ),
+        "matched_keyword": None,
+        "sources": [],
+        "references": [],
+    }
+
+    assert events == [
+        (
+            "tool_agent",
+            "请概括我最近两条聊天记录。",
+            "session-history",
+        ),
+        (
+            "save",
+            "session-history",
+            "user",
+            "请概括我最近两条聊天记录。",
+        ),
+        (
+            "save",
+            "session-history",
+            "assistant",
+            "你最近询问了宿舍关门时间。",
+        ),
+    ]
+
+
+def test_chat_history_tool_failure_returns_503(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        settings,
+        "llm_mode",
+        "real",
+    )
+
+    def failing_tool_agent(
+        *,
+        question: str,
+        session_id: str,
+    ) -> str:
+        raise api.ToolAgentServiceError(
+            "历史工具暂时不可用。"
+        )
+
+    def fail_if_called(
+        *args,
+        **kwargs,
+    ):
+        raise AssertionError(
+            "工具失败后不应该继续处理。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "run_real_tool_agent",
+        failing_tool_agent,
+    )
+    monkeypatch.setattr(
+        api,
+        "save_message",
+        fail_if_called,
+    )
+    monkeypatch.setattr(
+        api,
+        "answer_question",
+        fail_if_called,
+    )
+    monkeypatch.setattr(
+        api,
+        "retrieve_semantic_chunks",
+        fail_if_called,
+    )
+    monkeypatch.setattr(
+        api,
+        "generate_answer",
+        fail_if_called,
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question": "查看我的聊天记录。",
+            "session_id": "session-history",
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "历史工具暂时不可用。"
+    }
+
+def test_chat_history_requires_real_mode(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        settings,
+        "llm_mode",
+        "mock",
+    )
+
+    def fail_if_called(
+        *args,
+        **kwargs,
+    ):
+        raise AssertionError(
+            "mock模式不应该调用真实工具Agent。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "run_real_tool_agent",
+        fail_if_called,
+    )
+    monkeypatch.setattr(
+        api,
+        "save_message",
+        fail_if_called,
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question": "查看我的聊天记录。",
+            "session_id": "session-history",
+        },
+    )
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": (
+            "聊天历史工具问答"
+            "暂时只支持 real 模式。"
+        )
+    }
+def test_chat_rejects_blank_session_id(
+    monkeypatch,
+):
+    def fail_if_called(
+        *args,
+        **kwargs,
+    ):
+        raise AssertionError(
+            "无效会话不应该继续处理。"
+        )
+
+    monkeypatch.setattr(
+        api,
+        "save_message",
+        fail_if_called,
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question": "宿舍几点关门？",
+            "session_id": "   ",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "detail": "session_id 不能为空。"
+    }
