@@ -60,18 +60,16 @@ def execute_get_chat_history(
     )
 
     messages = get_messages(
-        clean_session_id
+    clean_session_id,
+    limit=arguments.limit,
     )
 
-    recent_messages = messages[
-        -arguments.limit:
-    ]
     safe_messages = [
         {
-            "role":message["role"],
-            "content":message["content"],
+            "role": message["role"],
+            "content": message["content"],
         }
-        for message in recent_messages
+        for message in messages
     ]
 
     return {

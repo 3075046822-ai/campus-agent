@@ -17,23 +17,47 @@ def save_message(session_id,role,content):
 
         return message.id
 
-def get_messages(session_id):
+def get_messages(
+    session_id: str,
+    limit: int | None = None,
+) -> list[dict]:
     with SessionLocal() as session:
-        statement= (
-            select(Message)
-            .where(Message.session_id==session_id)
-            .order_by(Message.id.asc())
+        if limit is None:
+            statement = (
+                select(Message)
+                .where(
+                    Message.session_id
+                    == session_id
+                )
+                .order_by(Message.id.asc())
+            )
+        else:
+            statement = (
+                select(Message)
+                .where(
+                    Message.session_id
+                    == session_id
+                )
+                .order_by(Message.id.desc())
+                .limit(limit)
+            )
+
+        messages = (
+            session.scalars(statement).all()
         )
-        messages = session.scalars(statement).all()
+
+        if limit is not None:
+            messages = list(
+                reversed(messages)
+            )
+
         return [
             {
-            "id":message.id,
-            "session_id":message.session_id,
-            "role":message.role,
-            "content":message.content,
-            "created_at":message.created_at
+                "id": message.id,
+                "session_id": message.session_id,
+                "role": message.role,
+                "content": message.content,
+                "created_at": message.created_at,
             }
             for message in messages
         ]
-
-

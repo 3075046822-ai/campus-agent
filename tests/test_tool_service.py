@@ -48,12 +48,15 @@ def test_execute_uses_default_limit(
 
     def fake_get_messages(
         session_id: str,
+        limit: int | None = None,
     ) -> list[dict]:
         captured["session_id"] = session_id
+        captured["limit"] = limit
 
+        # 假装数据库已经只返回最近10条。
         return [
             make_message(index)
-            for index in range(1, 13)
+            for index in range(3, 13)
         ]
 
     monkeypatch.setattr(
@@ -66,10 +69,10 @@ def test_execute_uses_default_limit(
         session_id=" session-a ",
     )
 
-    assert (
-        captured["session_id"]
-        == "session-a"
-    )
+    assert captured == {
+        "session_id": "session-a",
+        "limit": 10,
+    }
     assert result["count"] == 10
     assert (
         result["messages"][0]["content"]
@@ -84,19 +87,36 @@ def test_execute_uses_default_limit(
 def test_execute_returns_recent_messages_in_order(
     monkeypatch,
 ):
+    captured = {}
+
+    def fake_get_messages(
+        session_id: str,
+        limit: int | None = None,
+    ) -> list[dict]:
+        captured["session_id"] = session_id
+        captured["limit"] = limit
+
+        # 数据库层已经完成最近2条的查询和排序。
+        return [
+            make_message(4),
+            make_message(5),
+        ]
+
     monkeypatch.setattr(
         tool_service,
         "get_messages",
-        lambda session_id: [
-            make_message(index)
-            for index in range(1, 6)
-        ],
+        fake_get_messages,
     )
 
     result = execute_get_chat_history(
         session_id="session-a",
         raw_arguments={"limit": 2},
     )
+
+    assert captured == {
+        "session_id": "session-a",
+        "limit": 2,
+    }
 
     assert result == {
         "count": 2,
