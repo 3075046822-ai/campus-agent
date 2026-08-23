@@ -61,3 +61,37 @@ def get_messages(
             }
             for message in messages
         ]
+
+
+def save_exchange(
+    *,
+    session_id: str,
+    user_content: str,
+    assistant_content: str,
+) -> None:
+    with SessionLocal() as session:
+        user_message = Message(
+            session_id=session_id,
+            role="user",
+            content=user_content,
+        )
+
+        assistant_message = Message(
+            session_id=session_id,
+            role="assistant",
+            content=assistant_content,
+        )
+
+        try:
+            session.add_all(
+                [
+                    user_message,
+                    assistant_message,
+                ]
+            )
+
+            session.commit()
+
+        except Exception:
+            session.rollback()
+            raise

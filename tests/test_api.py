@@ -372,22 +372,20 @@ def test_chat_routes_history_to_tool_agent(
             "你最近询问了宿舍关门时间。"
         )
 
-    def fake_save_message(
+    def fake_save_exchange(
         *,
         session_id: str,
-        role: str,
-        content: str,
-    ):
+        user_content: str,
+        assistant_content: str,
+    ) -> None:
         events.append(
             (
-                "save",
+                "save_exchange",
                 session_id,
-                role,
-                content,
+                user_content,
+                assistant_content,
             )
         )
-
-        return len(events)
 
     def fail_if_rag_called(
         *args,
@@ -404,8 +402,8 @@ def test_chat_routes_history_to_tool_agent(
     )
     monkeypatch.setattr(
         api,
-        "save_message",
-        fake_save_message,
+        "save_exchange",
+        fake_save_exchange,
     )
     monkeypatch.setattr(
         api,
@@ -452,15 +450,9 @@ def test_chat_routes_history_to_tool_agent(
             "session-history",
         ),
         (
-            "save",
+            "save_exchange",
             "session-history",
-            "user",
             "请概括我最近两条聊天记录。",
-        ),
-        (
-            "save",
-            "session-history",
-            "assistant",
             "你最近询问了宿舍关门时间。",
         ),
     ]
@@ -499,7 +491,7 @@ def test_chat_history_tool_failure_returns_503(
     )
     monkeypatch.setattr(
         api,
-        "save_message",
+        "save_exchange",
         fail_if_called,
     )
     monkeypatch.setattr(
@@ -555,7 +547,7 @@ def test_chat_history_requires_real_mode(
     )
     monkeypatch.setattr(
         api,
-        "save_message",
+        "save_exchange",
         fail_if_called,
     )
 
@@ -587,7 +579,7 @@ def test_chat_rejects_blank_session_id(
 
     monkeypatch.setattr(
         api,
-        "save_message",
+        "save_exchange",
         fail_if_called,
     )
 
@@ -603,3 +595,68 @@ def test_chat_rejects_blank_session_id(
     assert response.json() == {
         "detail": "session_id 不能为空。"
     }
+
+
+def test_chat_saves_exchange_once(
+    monkeypatch,
+):
+    exchange_calls = []
+    legacy_calls = []
+
+    def fake_save_exchange(
+        *,
+        session_id: str,
+        user_content: str,
+        assistant_content: str,
+    ) -> None:
+        exchange_calls.append(
+            {
+                "session_id": session_id,
+                "user_content": user_content,
+                "assistant_content": (
+                    assistant_content
+                ),
+            }
+        )
+
+    def fake_save_message(
+        **kwargs,
+    ) -> None:
+        legacy_calls.append(kwargs)
+
+    monkeypatch.setattr(
+        api,
+        "save_exchange",
+        fake_save_exchange,
+    )
+
+    monkeypatch.setattr(
+        api,
+        "save_message",
+        fake_save_message,
+        raising=False,
+    )
+
+    response = client.post(
+        "/chat",
+        json={
+            "question": "宿舍几点关门？",
+            "session_id": "session-exchange",
+        },
+    )
+
+    assert response.status_code == 200
+
+    assert exchange_calls == [
+        {
+            "session_id": "session-exchange",
+            "user_content": (
+                "宿舍几点关门？"
+            ),
+            "assistant_content": (
+                "宿舍晚上十点关门。"
+            ),
+        }
+    ]
+
+    assert legacy_calls == []

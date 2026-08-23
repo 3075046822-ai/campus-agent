@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 import message_service
 
 
@@ -149,3 +151,124 @@ def test_get_messages_without_limit_returns_all_in_order(
         message["id"]
         for message in result
     ] == [1, 2, 3]
+
+
+class FakeWriteSession:
+    def __init__(
+        self,
+        *,
+        fail_commit: bool = False,
+    ):
+        self.fail_commit = fail_commit
+        self.pending = []
+        self.persisted = []
+        self.commit_count = 0
+        self.rollback_count = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(
+        self,
+        exc_type,
+        exc_value,
+        traceback,
+    ):
+        return False
+
+    def add_all(self, messages):
+        self.pending.extend(messages)
+
+    def commit(self):
+        self.commit_count += 1
+
+        if self.fail_commit:
+            raise RuntimeError(
+                "模拟数据库提交失败"
+            )
+
+        self.persisted.extend(
+            self.pending
+        )
+        self.pending.clear()
+
+    def rollback(self):
+        self.rollback_count += 1
+        self.pending.clear()
+
+
+def test_save_exchange_commits_two_messages_once(
+    monkeypatch,
+):
+    fake_session = FakeWriteSession()
+
+    monkeypatch.setattr(
+        message_service,
+        "SessionLocal",
+        lambda: fake_session,
+    )
+
+    message_service.save_exchange(
+        session_id="session-a",
+        user_content="宿舍几点关门？",
+        assistant_content=(
+            "宿舍晚上十点关门。"
+        ),
+    )
+
+    persisted_messages = [
+        (
+            message.session_id,
+            message.role,
+            message.content,
+        )
+        for message in fake_session.persisted
+    ]
+
+    assert persisted_messages == [
+        (
+            "session-a",
+            "user",
+            "宿舍几点关门？",
+        ),
+        (
+            "session-a",
+            "assistant",
+            "宿舍晚上十点关门。",
+        ),
+    ]
+
+    assert fake_session.commit_count == 1
+    assert fake_session.rollback_count == 0
+
+
+def test_save_exchange_rolls_back_without_half_exchange(
+    monkeypatch,
+):
+    fake_session = FakeWriteSession(
+        fail_commit=True,
+    )
+
+    monkeypatch.setattr(
+        message_service,
+        "SessionLocal",
+        lambda: fake_session,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="模拟数据库提交失败",
+    ):
+        message_service.save_exchange(
+            session_id="session-a",
+            user_content="宿舍几点关门？",
+            assistant_content=(
+                "宿舍晚上十点关门。"
+            ),
+        )
+
+    assert fake_session.commit_count == 1
+    assert fake_session.rollback_count == 1
+
+    assert fake_session.persisted == []
+    assert fake_session.pending == []

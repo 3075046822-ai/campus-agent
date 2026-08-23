@@ -11,7 +11,10 @@ from fastapi.staticfiles import StaticFiles
 from settings import settings
 
 from database import init_database
-from message_service import get_messages, save_message
+from message_service import (
+    get_messages,
+    save_exchange,
+)
 
 from knowledge_service import answer_question, get_all_topics
 from schemas import ChatRequest, ChatResponse,MessageResponse,DocumentUploadResponse
@@ -228,16 +231,10 @@ def chat(request: ChatRequest):
                     detail=str(exc),
                 ) from exc
 
-    save_message(
+    save_exchange(
         session_id=session_id,
-        role="user",
-        content=question,
-    )
-
-    save_message(
-        session_id=session_id,
-        role="assistant",
-        content=model_answer,
+        user_content=question,
+        assistant_content=model_answer,
     )
 
     return {
